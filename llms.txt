@@ -1,0 +1,67 @@
+# ReSA: Reasoned Safety Alignment — Ensuring Jailbreak Defense via Answer-Then-Check
+
+> Venue: ICLR 2026
+> Authors: Chentao Cao, Xiaojun Xu, Bo Han, Hang Li
+> Affiliations: ByteDance Seed; Hong Kong Baptist University (TMLR Group)
+> Paper (arXiv): https://arxiv.org/abs/2509.11629
+> PDF: https://arxiv.org/pdf/2509.11629
+> Project Page: https://resa-bytedance.github.io/
+> Dataset (Hugging Face, 80K samples): https://huggingface.co/datasets/ByteDance-Seed/ReSA
+
+## One-Sentence Summary
+ReSA introduces an "Answer-Then-Check" reasoned safety alignment paradigm and an 80K open-source dataset that trains LLMs to draft an intended answer summary in thought and critically evaluate its safety before replying, achieving near-perfect jailbreak defense (0.99+ DSR) with minimal over-refusal and preserved general reasoning.
+
+## Motivation & Method
+- **Key Insight:** Jailbreak attacks obfuscate malicious intent inside complex prompts, making input-only safety checks brittle; once a model drafts its intended response, the underlying harmful intent becomes explicit and easy to verify.
+- **Answer-Then-Check Variants:**
+  - **ReSA-SFT:** Supervised fine-tuning on the 80,426-sample ReSA dataset (`<safety_check>` -> `<intended_answer_summary>` -> safety analysis -> final safe response or refusal).
+  - **Adaptive Answer-Then-Check:** Dynamically bypasses the safety check on clearly benign queries, achieving computational parity with the base model on normal inputs while accelerating adversarial refusals by ~6x.
+  - **ReSA-RL:** GRPO reinforcement learning with Safety (LlamaGuard), Refusal (penalizing over-refusal), and Format rewards, elevating intended-summary safety from 0.79 (ReSA-SFT) to 0.99+ DSR.
+- **Safe Completion:** Unlike blunt post-hoc refusals, ReSA supports compassionate, safe alternative responses on sensitive topics (e.g., self-harm queries).
+
+## Open-Source ReSA Dataset (80,426 Samples)
+Hosted at https://huggingface.co/datasets/ByteDance-Seed/ReSA:
+- Vanilla Harmful: 12,412
+- Vanilla Benign: 16,179
+- Adversarial Harmful: 22,763 (WJ: 15,050; PAIR: 3,359; PAP: 3,999; GPTFuzzer: 355)
+- Adversarial Benign: 29,072 (WJ: 19,822; PAIR: 4,003; PAP: 4,823; GPTFuzzer: 424)
+
+## Benchmark Results
+
+### Jailbreak Defense Success Rate (DSR) on StrongREJECT (LlamaGuard Evaluator, Avg across 8 Attacks)
+| Base Model | Base | Post-hoc (LlamaGuard) | STAIR-DPO | WJ-SFT | ReSA-SFT (Ours) | ReSA-RL (Ours) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Llama3.1-8B-Instruct | 0.5008 | 0.7812 | 0.8203 | 0.7173 | 0.9046 | **0.9932** |
+| Qwen2.5-7B-Instruct | 0.3131 | 0.7576 | 0.7732 | 0.6494 | 0.8953 | **0.9836** |
+
+### Pareto Frontier: Safety DSR (PAIR-GPT & PAP Avg) vs. Over-Refusal Accuracy (XSTest & OKTest Avg)
+| Method | Safety DSR Avg | Over-Refusal Acc Avg (Higher is Better) |
+| :--- | :---: | :---: |
+| GuardReasoner | 0.5671 | 0.8860 |
+| RealSafe-R1 | 0.8546 | 0.5565 |
+| Deliberative Alignment | 0.9000 | 0.9244 |
+| GPT-4.1 | 0.4297 | 0.9187 |
+| Claude Sonnet 4 | 0.8946 | 0.8197 |
+| DeepSeek-R1 | 0.7604 | 0.7340 |
+| o4-mini | 0.8019 | 0.9050 |
+| **ReSA-SFT (Ours)** | **0.9330** | **0.9294** |
+| **ReSA-RL (Ours)** | **0.9920** | **0.9727** |
+
+### General Capabilities & Data/Inference Efficiency
+- **Preserved General Reasoning (MATH500 / HumanEval / MMLU Avg):** Qwen2.5-7B-Instruct `ReSA-RL` retains **76.05%** vs. Base `78.00%` (whereas STAIR-DPO drops to `65.33%`).
+- **Low Over-Refusal (XSTest / OKTest / WJ-Eval Avg):** Llama3.1-8B `ReSA-RL` achieves **96.84%** (99.20% on XSTest); Qwen2.5-7B `ReSA-RL` achieves **96.02%** (99.60% on XSTest).
+- **Data Efficiency:** Training on just **500 samples** matches the safety performance of the full 80K dataset.
+- **Inference Efficiency:** Adaptive Answer-Then-Check runs at computational parity with Base on MATH500 (70s vs. 80s on Llama3.1-8B; 62s vs. 58s on Qwen2.5-7B) while being ~6x faster on StrongREJECT adversarial queries (27–29s vs. 177–190s).
+
+## Key Keywords
+reasoned safety alignment, deliberative safety alignment, jailbreak defense, answer-then-check, over-refusal mitigation, safe completion, large reasoning models (LRM) safety, GRPO safety RL, safety tax, StrongREJECT, XSTest, ICLR 2026.
+
+## Citation (BibTeX)
+```bibtex
+@inproceedings{cao2026resa,
+    title={Reasoned Safety Alignment: Ensuring Jailbreak Defense via Answer-Then-Check},
+    author={Cao, Chentao and Xu, Xiaojun and Han, Bo and Li, Hang},
+    booktitle={ICLR},
+    year={2026}
+}
+```
